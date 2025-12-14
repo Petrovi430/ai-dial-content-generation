@@ -50,7 +50,15 @@ def start() -> None:
     #    - role: Role.USER
     #    - content: "What do you see on this picture?"
     #    - custom_content: CustomContent(attachments=[attachment])
-    ai_message = dalle_client.get_completion(messages=[Message(role=Role.USER, content="What do you see on this picture?", custom_content=CustomContent(attachments=[attachment]))])
+    ai_message = dalle_client.get_completion(
+        messages=[
+            Message(
+                role=Role.USER,
+                content="What do you see on this picture?",
+                custom_content=CustomContent(attachments=[attachment])
+            )
+        ]
+    )
     print(ai_message)
     #  ---------------------------------------------------------------------------------------------------------------
     #  Note: This approach uploads the image to DIAL bucket and references it via attachment. The key benefit of this
@@ -60,7 +68,15 @@ def start() -> None:
     #  Optional: Try upload 2+ pictures for analysis
     attachment2 = asyncio.run(_put_image())
     print(attachment2)
-    ai_message = dalle_client.get_completion(messages=[Message(role=Role.USER, content="What do you see on this picture?", custom_content=CustomContent(attachments=[attachment, attachment2]))])
+    ai_message = dalle_client.get_completion(
+        messages=[
+            Message(
+                role=Role.USER,
+                content="What do you see on this picture?",
+                custom_content=CustomContent(attachments=[attachment, attachment2])
+            )
+        ]
+    )
     print(ai_message)
 
 start()
