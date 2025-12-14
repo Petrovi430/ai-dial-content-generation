@@ -17,16 +17,18 @@ async def _put_image() -> Attachment:
 
     # TODO:
     #  1. Create async context manager: async with DialBucketClient(api_key=API_KEY, base_url=DIAL_URL) as bucket_client:
+    async with DialBucketClient(api_key=API_KEY, base_url=DIAL_URL) as bucket_client:
     #  2. Inside context manager:
     #    - Open image file: with open(image_path, "rb") as f:
     #    - Read file content: image_bytes = f.read()
-    #  3. Create BytesIO object: image_content = BytesIO(image_bytes)
-    #  4. Upload file: attachment = await bucket_client.put_file(name=file_name, mime_type=mime_type_png, content=image_content)
-    #  5. Return Attachment object:
-    #    - title=file_name
-    #    - url=attachment.get("url")
-    #    - type=mime_type_png
-    raise NotImplementedError
+        with open(image_path, "rb") as f:
+            image_bytes = f.read()
+        #  3. Create BytesIO object: image_content = BytesIO(image_bytes)
+        image_content = BytesIO(image_bytes)
+        #  4. Upload file: attachment = await bucket_client.put_file(name=file_name, mime_type=mime_type_png, content=image_content)
+        attachment = await bucket_client.put_file(name=file_name, mime_type=mime_type_png, content=image_content)
+        #  5. Return Attachment object:
+        return Attachment(title=file_name, url=attachment.get("url"), type=mime_type_png)
 
 
 def start() -> None:
@@ -36,20 +38,29 @@ def start() -> None:
     #    - deployment_name: 'anthropic.claude-v3-haiku'
     #    - api_key: API_KEY
     #    - Store in variable: dalle_client
+    # Try with gpt-4o first (as it's known to work in task_openai_itt.py)
+    # You can also try: 'anthropic.claude-v3-haiku', 'anthropic.claude-3-sonnet', etc.
+    dalle_client = DialModelClient(endpoint=DIAL_CHAT_COMPLETIONS_ENDPOINT, deployment_name='gpt-4o', api_key=API_KEY)
     #  2. Upload image: attachment = asyncio.run(_put_image()) - the picture `dialx-banner.png` will be loaded to
     #     DIAL Bucket and we will get Attachment object with URL where file is persists
+    attachment = asyncio.run(_put_image())
     #  3. Print attachment to see result: print(attachment)
+    print(attachment)
     #  4. Call dalle_client.get_completion() with list containing one Message:
     #    - role: Role.USER
     #    - content: "What do you see on this picture?"
     #    - custom_content: CustomContent(attachments=[attachment])
+    ai_message = dalle_client.get_completion(messages=[Message(role=Role.USER, content="What do you see on this picture?", custom_content=CustomContent(attachments=[attachment]))])
+    print(ai_message)
     #  ---------------------------------------------------------------------------------------------------------------
     #  Note: This approach uploads the image to DIAL bucket and references it via attachment. The key benefit of this
     #        approach that we can use Models from different vendors (OpenAI, Google, Anthropic). The DIAL Core
     #        adapts this attachment to Message content in appropriate format for Model.
     #  TRY THIS APPROACH WITH DIFFERENT MODELS!
     #  Optional: Try upload 2+ pictures for analysis
-    raise NotImplementedError
-
+    attachment2 = asyncio.run(_put_image())
+    print(attachment2)
+    ai_message = dalle_client.get_completion(messages=[Message(role=Role.USER, content="What do you see on this picture?", custom_content=CustomContent(attachments=[attachment, attachment2]))])
+    print(ai_message)
 
 start()
